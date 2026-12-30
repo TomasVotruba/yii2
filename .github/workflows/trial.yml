@@ -1,0 +1,39 @@
+name: trial
+on: push
+permissions:
+  contents: read
+jobs:
+  trial:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: 'mysql a', db: mysql, image: 'mysql:latest', group: mysql, php: '8.4', ext: 'pdo_mysql', cov: none, variants: 'default fast tmpfs'}
+          - {name: 'mysql b', db: mysql, image: 'mysql:latest', group: mysql, php: '8.4', ext: 'pdo_mysql', cov: none, variants: 'tmpfs fast default'}
+          - {name: 'mariadb a', db: mariadb, image: 'mariadb:latest', group: mysql, php: '8.4', ext: 'pdo_mysql', cov: none, variants: 'default fast tmpfs'}
+          - {name: 'mariadb b', db: mariadb, image: 'mariadb:latest', group: mysql, php: '8.4', ext: 'pdo_mysql', cov: none, variants: 'tmpfs fast default'}
+          - {name: 'pgsql a', db: pgsql, image: 'postgres:latest', group: pgsql, php: '8.4', ext: 'pdo_pgsql', cov: none, variants: 'default fast tmpfs'}
+          - {name: 'pgsql b', db: pgsql, image: 'postgres:latest', group: pgsql, php: '8.4', ext: 'pdo_pgsql', cov: none, variants: 'tmpfs fast default'}
+          - {name: 'mssql a', db: mssql, image: 'mcr.microsoft.com/mssql/server:2022-latest', group: mssql, php: '8.4', ext: 'pdo_sqlsrv', cov: none, variants: 'default fast'}
+          - {name: 'mssql b', db: mssql, image: 'mcr.microsoft.com/mssql/server:2022-latest', group: mssql, php: '8.4', ext: 'pdo_sqlsrv', cov: none, variants: 'fast default'}
+          - {name: 'coverage 7.4 a', db: pgsql, image: 'postgres:15', group: pgsql, php: '7.4', ext: 'pdo_pgsql', cov: xdebug, variants: 'coverage default'}
+          - {name: 'coverage 7.4 b', db: pgsql, image: 'postgres:15', group: pgsql, php: '7.4', ext: 'pdo_pgsql', cov: xdebug, variants: 'default coverage'}
+          - {name: 'coverage 8.6 a', db: pgsql, image: 'postgres:15', group: pgsql, php: '8.6', ext: 'pdo_pgsql', cov: xdebug, variants: 'coverage default'}
+          - {name: 'coverage 8.6 b', db: pgsql, image: 'postgres:15', group: pgsql, php: '8.6', ext: 'pdo_pgsql', cov: xdebug, variants: 'default coverage'}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - if: matrix.db == 'mssql'
+        run: sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
+      - uses: yiisoft/yii2-actions/actions/php-setup@master
+        with:
+          coverage-driver: ${{ matrix.cov }}
+          extensions: curl, intl, pdo, ${{ matrix.ext }}
+          ignore-platform-reqs-php-version: "[8.6]"
+          ini-values: date.timezone='UTC'
+          php-version: ${{ matrix.php }}
+      - run: bash .github/trial.sh ${{ matrix.db }} ${{ matrix.image }} ${{ matrix.group }} ${{ matrix.variants }}
