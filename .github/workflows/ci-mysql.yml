@@ -36,7 +36,7 @@ on:
 jobs:
   tests:
     name: MySQL tests with coverage
-    uses: yiisoft/yii2-actions/.github/workflows/database.yml@master
+    uses: TomasVotruba/yii2-actions/.github/workflows/database.yml@database-in-memory
     with:
       concurrency-group: mysql-${{ github.ref }}
       coverage-driver: xdebug
@@ -56,7 +56,7 @@ jobs:
 
   tests-dev:
     name: MySQL tests
-    uses: yiisoft/yii2-actions/.github/workflows/database.yml@master
+    uses: TomasVotruba/yii2-actions/.github/workflows/database.yml@database-in-memory
     with:
       concurrency-group: mysql-dev-${{ github.ref }}
       coverage-driver: none
